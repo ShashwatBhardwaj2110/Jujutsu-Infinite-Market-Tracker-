@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jujutsu Stock Tracker</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0b0912;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 25px 18px;
+  text-align: center;
+  background: linear-gradient(135deg,#25133d,#100d1c);
+  border-bottom: 1px solid #51316f;
+}
+
+h1 {
+  margin: 0;
+  color: #d9adff;
+  letter-spacing: 2px;
+}
+
+header p { color: #aaa; }
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 20px;
+}
+
+.status {
+  text-align: center;
+  color: #ffc66d;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.markets {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+
+.market {
+  background: #171321;
+  border: 1px solid #49335f;
+  border-radius: 15px;
+  padding: 18px;
+}
+
+.market h2 { color: #d5a9ff; }
+
+.cash h2 { color: #8cffb7; }
+
+.timer {
+  font-size: 27px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.small {
+  color: #999;
+  font-size: 12px;
+}
+
+.items {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  background: #24202e;
+  border-radius: 9px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.empty {
+  color: #aaa;
+  background: #211c2a;
+  padding: 18px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+}
+
+button {
+  background: #8d51c5;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 18px;
+}
+
+button:hover { background: #a66de0; }
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #777;
+  font-size: 12px;
+}
+
+@media(max-width:650px) {
+  .markets { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>JUJUTSU STOCK</h1>
+  <p>CURSED MARKET × CASH MARKET</p>
+</header>
+
+<main>
+
+<div class="status" id="status">
+  ● LIVE FEED NOT CONNECTED
+</div>
+
+<div class="markets">
+
+  <section class="market">
+    <h2>🔮 Cursed Market</h2>
+    <div class="small">3-hour refresh cycle</div>
+    <div class="timer" id="cursedTimer">--:--:--</div>
+    <div class="small">Current Stock</div>
+    <div class="items" id="cursedItems">
+      <div class="empty">Waiting for verified stock data...</div>
+    </div>
+  </section>
+
+  <section class="market cash">
+    <h2>💵 Cash Market</h2>
+    <div class="small">1-hour refresh cycle</div>
+    <div class="timer" id="cashTimer">--:--:--</div>
+    <div class="small">Current Stock</div>
+    <div class="items" id="cashItems">
+      <div class="empty">Waiting for verified stock data...</div>
+    </div>
+  </section>
+
+</div>
+
+<center>
+  <button onclick="loadStock()">↻ Refresh Stock</button>
+  <p class="small" id="updated">No live data received yet</p>
+</center>
+
+</main>
+
+<footer>
+  Fan-made Jujutsu Infinite Market Tracker
+  <br><br>
+  Not affiliated with Roblox or the game developers.
+</footer>
+
+<script>
+
+// CONNECT A VERIFIED LIVE DATA API HERE.
+// Expected JSON:
+// {
+//   "cursedMarket": [
+//     {"name":"Item name","rarity":"Legendary"}
+//   ],
+//   "cashMarket": [
+//     {"name":"Item name","rarity":"Rare"}
+//   ]
+// }
+
+const API_URL = "";
+
+const REFRESH_INTERVAL = 60000;
+
+function showItems(elementId, items) {
+  const container = document.getElementById(elementId);
+  container.replaceChildren();
+
+  if (!Array.isArray(items) || items.length === 0) {
+    container.innerHTML =
+      '<div class="empty">No stock data available.</div>';
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "item";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name || "Unknown item";
+
+    const rarity = document.createElement("span");
+    rarity.className = "small";
+    rarity.textContent = item.rarity || "";
+
+    card.append(name, rarity);
+    container.appendChild(card);
+  });
+}
+
+async function loadStock() {
+  const status = document.getElementById("status");
+
+  if (!API_URL) {
+    status.textContent = "● LIVE FEED NOT CONFIGURED";
+    return;
+  }
+
+  try {
+    const response = await fetch(API_URL, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) throw new Error("API error");
+
+    const data = await response.json();
+
+    showItems("cursedItems", data.cursedMarket);
+    showItems("cashItems", data.cashMarket);
+
+    status.textContent = "● LIVE DATA CONNECTED";
+    document.getElementById("updated").textContent =
+      "Last updated: " + new Date().toLocaleTimeString();
+
+  } catch (error) {
+    status.textContent = "● CONNECTION ERROR — RETRYING";
+  }
+}
+
+// Automatic data polling
+setInterval(loadStock, REFRESH_INTERVAL);
+
+// Manual refresh
+loadStock();
+
+</script>
+
+</body>
+</html>
